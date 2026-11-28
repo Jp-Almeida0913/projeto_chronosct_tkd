@@ -1,18 +1,12 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>ChronosCT TKD</title>
-
     <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
-
     <main class="container">
 
         <div class="logo">
@@ -21,34 +15,66 @@
             <span class="white">TKD</span>
         </div>
 
-        <p class="subtitle">
-            Sistema de pontuação de Taekwondo
-        </p>
+        <p class="subtitle">Sistema de pontuação de Taekwondo</p>
 
-        <div class="main-content">
-
+        <!-- Tela inicial -->
+        <section id="telaInicial" class="main-content">
             <h1>Bem-vindo</h1>
+            <p>Prepare o combate e controle a pontuação de maneira simples e rápida.</p>
 
-            <p>
-                Prepare o combate e controle a pontuação
-                de maneira simples e rápida.
-            </p>
-
-            <button id="btnCriarLuta">
-                Criar Luta
-            </button>
+            <button id="btnCriarLuta">Criar Luta</button>
 
             <p id="status">Inicializando aplicação...</p>
+        </section>
 
-        </div>
+        <!-- Formulário de criação de luta -->
+        <section id="telaConfiguracao" class="form-content hidden">
+            <h1>Nova luta</h1>
+            <p>Configure o tempo do combate.</p>
 
-        <footer>
-            ChronosCT TKD • Projeto estudantil
-        </footer>
+            <form id="formLuta">
 
+                <div class="campo-tempo">
+                    <div class="campo">
+                        <label for="minutos">Minutos</label>
+                        <input
+                            type="number"
+                            id="minutos"
+                            min="0"
+                            max="59"
+                            value="1"
+                            required
+                        >
+                    </div>
+
+                    <span class="separador">:</span>
+
+                    <div class="campo">
+                        <label for="segundos">Segundos</label>
+                        <input
+                            type="number"
+                            id="segundos"
+                            min="0"
+                            max="59"
+                            value="30"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <p id="mensagemErro" class="mensagem-erro"></p>
+
+                <button type="submit">Iniciar luta</button>
+                <button type="button" id="btnVoltar" class="botao-secundario">
+                    Voltar
+                </button>
+
+            </form>
+        </section>
+
+        <footer>ChronosCT TKD • Projeto estudantil</footer>
     </main>
 
     <script src="js/app.js"></script>
-
 </body>
 </html>
