@@ -1,15 +1,24 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#080a16">
+
     <title>ChronosCT TKD</title>
+
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/app.js" defer></script>
 </head>
+
 <body>
+
     <main class="container">
 
-        <div class="logo">
+        <div class="logo" aria-label="ChronosCT TKD">
             <span class="blue">CHRONOS</span>
             <span class="red">CT</span>
             <span class="white">TKD</span>
@@ -17,64 +26,300 @@
 
         <p class="subtitle">Sistema de pontuação de Taekwondo</p>
 
-        <!-- Tela inicial -->
+
         <section id="telaInicial" class="main-content">
+
             <h1>Bem-vindo</h1>
-            <p>Prepare o combate e controle a pontuação de maneira simples e rápida.</p>
 
-            <button id="btnCriarLuta">Criar Luta</button>
+            <p>
+                Prepare o combate e controle a pontuação
+                de maneira simples e rápida.
+            </p>
 
-            <p id="status">Inicializando aplicação...</p>
+            <button type="button" id="btnCriarLuta">
+                Criar Luta
+            </button>
+
+            <p id="status" role="status" aria-live="polite">
+                Inicializando aplicação...
+            </p>
+
         </section>
 
-        <!-- Formulário de criação de luta -->
-        <section id="telaConfiguracao" class="form-content hidden">
-            <h1>Nova luta</h1>
+        <section
+            id="telaConfiguracao"
+            class="form-content hidden"
+            aria-labelledby="tituloConfiguracao"
+        >
+
+            <h1 id="tituloConfiguracao">Nova luta</h1>
+
             <p>Configure o tempo do combate.</p>
 
             <form id="formLuta">
 
                 <div class="campo-tempo">
+
                     <div class="campo">
+
                         <label for="minutos">Minutos</label>
+
                         <input
                             type="number"
                             id="minutos"
                             min="0"
                             max="59"
+                            step="1"
                             value="1"
+                            inputmode="numeric"
                             required
                         >
+
                     </div>
 
-                    <span class="separador">:</span>
+                    <span class="separador" aria-hidden="true">:</span>
 
                     <div class="campo">
+
                         <label for="segundos">Segundos</label>
+
                         <input
                             type="number"
                             id="segundos"
                             min="0"
                             max="59"
+                            step="1"
                             value="30"
+                            inputmode="numeric"
                             required
                         >
+
                     </div>
+
                 </div>
 
-                <p id="mensagemErro" class="mensagem-erro"></p>
+                <p
+                    id="mensagemErro"
+                    class="mensagem-erro"
+                    role="alert"
+                    aria-live="assertive"
+                ></p>
 
-                <button type="submit">Iniciar luta</button>
-                <button type="button" id="btnVoltar" class="botao-secundario">
+                <button type="submit">
+                    Iniciar luta
+                </button>
+
+                <button
+                    type="button"
+                    id="btnVoltar"
+                    class="botao-secundario"
+                >
                     Voltar
                 </button>
 
             </form>
+
         </section>
 
-        <footer>ChronosCT TKD • Projeto estudantil</footer>
+        <section
+            id="telaPlacar"
+            class="placar-content hidden"
+            aria-label="Placar da luta"
+        >
+
+            <!-- Cronômetro -->
+
+            <header class="topo-placar">
+
+                <div
+                    class="cronometro"
+                    role="timer"
+                    aria-label="Tempo restante"
+                >
+                    <span id="tempoRestante">01:30</span>
+                </div>
+
+            </header>
+
+            <div class="area-combate">
+
+
+                <div class="lado-combate lado-azul">
+
+                    <div class="botoes-laterais">
+
+                        <button
+                            type="button"
+                            class="botao-ponto botao-acao"
+                            data-lado="azul"
+                            data-acao="giro"
+                            title="Ativar giro"
+                        >
+                            GIRO
+                        </button>
+
+                        <button
+                            type="button"
+                            class="botao-ponto botao-acao"
+                            data-lado="azul"
+                            data-acao="soco"
+                            title="Registrar soco"
+                        >
+                            SOCO
+                        </button>
+
+                    </div>
+
+                    <div class="placar-individual">
+
+                        <span class="nome-competidor">AZUL</span>
+
+                        <span
+                            id="pontosAzul"
+                            class="pontuacao"
+                            aria-label="Pontos do competidor azul"
+                        >
+                            0
+                        </span>
+
+                    </div>
+
+                    <div class="botoes-alvo">
+
+                        <button
+                            type="button"
+                            class="botao-ponto"
+                            data-lado="azul"
+                            data-acao="capacete"
+                            title="Registrar capacete"
+                        >
+                            CAPACETE
+                        </button>
+
+                        <button
+                            type="button"
+                            class="botao-ponto"
+                            data-lado="azul"
+                            data-acao="colete"
+                            title="Registrar colete"
+                        >
+                            COLETE
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="lado-combate lado-vermelho">
+
+                    <div class="botoes-alvo">
+
+                        <button
+                            type="button"
+                            class="botao-ponto"
+                            data-lado="vermelho"
+                            data-acao="capacete"
+                            title="Registrar capacete"
+                        >
+                            CAPACETE
+                        </button>
+
+                        <button
+                            type="button"
+                            class="botao-ponto"
+                            data-lado="vermelho"
+                            data-acao="colete"
+                            title="Registrar colete"
+                        >
+                            COLETE
+                        </button>
+
+                    </div>
+
+                    <div class="placar-individual">
+
+                        <span class="nome-competidor">VERMELHO</span>
+
+                        <span
+                            id="pontosVermelho"
+                            class="pontuacao"
+                            aria-label="Pontos do competidor vermelho"
+                        >
+                            0
+                        </span>
+
+                    </div>
+
+                    <div class="botoes-laterais">
+
+                        <button
+                            type="button"
+                            class="botao-ponto botao-acao"
+                            data-lado="vermelho"
+                            data-acao="giro"
+                            title="Ativar giro"
+                        >
+                            GIRO
+                        </button>
+
+                        <button
+                            type="button"
+                            class="botao-ponto botao-acao"
+                            data-lado="vermelho"
+                            data-acao="soco"
+                            title="Registrar soco"
+                        >
+                            SOCO
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="estado-giro" aria-live="polite">
+
+                <span id="modoGiroAzul">
+                    AZUL: GIRO DESATIVADO
+                </span>
+
+                <span id="modoGiroVermelho">
+                    VERMELHO: GIRO DESATIVADO
+                </span>
+
+            </div>
+
+
+            <div class="controles-tempo">
+
+                <button type="button" id="btnIniciarTempo">
+                    Iniciar
+                </button>
+
+                <button type="button" id="btnPausarTempo">
+                    Pausar
+                </button>
+
+                <button type="button" id="btnReiniciarTempo">
+                    Reiniciar
+                </button>
+
+            </div>
+
+            <p id="estadoCronometro" role="status" aria-live="polite">
+                Aguardando início
+            </p>
+
+        </section>
+
+
+        <footer>
+            ChronosCT TKD • Projeto estudantil
+        </footer>
+
     </main>
 
-    <script src="js/app.js"></script>
 </body>
 </html>

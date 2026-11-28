@@ -11,7 +11,7 @@ def main():
         js_api = api,
         width = 1100,
         height = 700,
-        min_size = (800, 550),
+        min_size = (360, 480),
         resizable = True,
         background_color = "#101522"
     )
