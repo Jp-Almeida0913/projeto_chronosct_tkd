@@ -1088,3 +1088,134 @@ body.modo-placar #estadoCronometro {
         font-size: 9px;
     }
 }
+
+.topo-placar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+}
+
+.placar-rounds {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 75px;
+    gap: 3px;
+}
+
+.placar-rounds span {
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.placar-rounds strong {
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1;
+}
+
+.placar-rounds-azul {
+    color: #2788ff;
+}
+
+.placar-rounds-vermelho {
+    color: #ff354b;
+}
+
+.cronometro-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+#numeroRound {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #aeb5ca;
+}
+
+.painel-resultado-round {
+    width: min(90%, 500px);
+    margin: 24px auto;
+    padding: 20px;
+
+    text-align: center;
+
+    background: #111421;
+    border: 1px solid #343b50;
+    border-radius: 14px;
+}
+
+.painel-resultado-round h2 {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.painel-resultado-round p {
+    line-height: 1.5;
+}
+
+.decisao-empate {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#btnVencedorAzul,
+#btnVencedorVermelho,
+#btnProximoRound {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+#btnVencedorAzul {
+    background: #176bd1;
+    color: white;
+}
+
+#btnVencedorVermelho {
+    background: #c82438;
+    color: white;
+}
+
+#btnProximoRound {
+    margin-top: 12px;
+    background: #26334a;
+    color: white;
+}
+
+#painelVencedorLuta h2 {
+    color: #f4c95d;
+}
+
+@media (max-width: 600px) {
+
+    .topo-placar {
+        gap: 10px;
+    }
+
+    .placar-rounds {
+        min-width: 55px;
+    }
+
+    .placar-rounds span {
+        font-size: 9px;
+    }
+
+    .placar-rounds strong {
+        font-size: 28px;
+    }
+
+    #numeroRound {
+        font-size: 9px;
+    }
+
+}

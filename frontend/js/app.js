@@ -10,6 +10,7 @@ const formulario = document.getElementById("formLuta");
 const campoMinutos = document.getElementById("minutos");
 const campoSegundos = document.getElementById("segundos");
 const campoLimiteGap = document.getElementById("limiteGap");
+const campoFormatoRounds = document.getElementById("formatoRounds");
 
 const mensagemErro = document.getElementById("mensagemErro");
 const status = document.getElementById("status");
@@ -27,6 +28,22 @@ const botaoReiniciar = document.getElementById("btnReiniciarTempo");
 const estadoCronometro = document.getElementById("estadoCronometro");
 const estadoFaltas = document.getElementById("estadoFaltas");
 
+const roundsAzul = document.getElementById("roundsAzul");
+const roundsVermelho = document.getElementById("roundsVermelho");
+const numeroRound = document.getElementById("numeroRound");
+
+const painelResultadoRound = document.getElementById("painelResultadoRound");
+const tituloResultadoRound = document.getElementById("tituloResultadoRound");
+const mensagemResultadoRound = document.getElementById("mensagemResultadoRound");
+
+const decisaoEmpate = document.getElementById("decisaoEmpate");
+const botaoVencedorAzul = document.getElementById("btnVencedorAzul");
+const botaoVencedorVermelho = document.getElementById("btnVencedorVermelho");
+
+const botaoProximoRound = document.getElementById("btnProximoRound");
+
+const painelVencedorLuta = document.getElementById("painelVencedorLuta");
+const mensagemVencedorLuta = document.getElementById("mensagemVencedorLuta");
 
 const PONTOS = {
     colete: 2,
@@ -41,7 +58,15 @@ const LIMITE_GAP_MAXIMO = 30;
 
 let limiteGap = 15;
 let lutaEncerrada = false;
+let roundEncerrado = false;
 
+let formatoRounds = 3;
+let roundAtual = 1;
+
+let vitoriasRounds = {
+    azul: 0,
+    vermelho: 0
+};
 
 let pontuacao = {
     azul: 0,
@@ -74,51 +99,36 @@ let cronometroAtivo = false;
 let intervaloCronometro = null;
 
 window.addEventListener("pywebviewready", async () => {
-
     try {
-
         const resposta = await window.pywebview.api.verificar_conexao();
-
         status.textContent = resposta.mensagem;
-
     } catch (erro) {
-
         status.textContent = "Erro ao conectar com Python.";
-
         console.error(erro);
     }
-
 });
 
 botaoCriarLuta.addEventListener("click", () => {
-
     telaInicial.classList.add("hidden");
     telaConfiguracao.classList.remove("hidden");
-
     mensagemErro.textContent = "";
-
 });
 
-
 botaoVoltar.addEventListener("click", () => {
-
     telaConfiguracao.classList.add("hidden");
     telaInicial.classList.remove("hidden");
-
     mensagemErro.textContent = "";
-
 });
 
 formulario.addEventListener("submit", async (evento) => {
-
     evento.preventDefault();
 
     mensagemErro.textContent = "";
 
     const minutos = Number(campoMinutos.value);
     const segundos = Number(campoSegundos.value);
-
     const novoLimiteGap = Number(campoLimiteGap.value);
+    const novoFormatoRounds = Number(campoFormatoRounds.value);
 
     if (
         !Number.isInteger(minutos) ||
@@ -129,9 +139,7 @@ formulario.addEventListener("submit", async (evento) => {
         segundos > 59 ||
         minutos + segundos === 0
     ) {
-
         mensagemErro.textContent = "Informe um tempo válido para a luta.";
-
         return;
     }
 
@@ -140,24 +148,24 @@ formulario.addEventListener("submit", async (evento) => {
         novoLimiteGap < LIMITE_GAP_MINIMO ||
         novoLimiteGap > LIMITE_GAP_MAXIMO
     ) {
-
         mensagemErro.textContent =
             "O limite de Point Gap deve estar entre 12 e 30 pontos.";
+        return;
+    }
 
+    if (![1, 3, 5].includes(novoFormatoRounds)) {
+        mensagemErro.textContent = "Selecione um formato válido de rounds.";
         return;
     }
 
     try {
-
         const resposta = await window.pywebview.api.criar_luta(
             minutos,
             segundos
         );
 
         if (!resposta.sucesso) {
-
             mensagemErro.textContent = resposta.mensagem;
-
             return;
         }
 
@@ -165,49 +173,31 @@ formulario.addEventListener("submit", async (evento) => {
         tempoAtual = duracaoInicial;
 
         limiteGap = novoLimiteGap;
+        formatoRounds = novoFormatoRounds;
 
-        pontuacao.azul = 0;
-        pontuacao.vermelho = 0;
+        roundAtual = 1;
 
-        faltas.azul = {
-            kyongGo: 0,
-            gamJeom: 0,
-            penalidade: 0
-        };
-
-        faltas.vermelho = {
-            kyongGo: 0,
-            gamJeom: 0,
-            penalidade: 0
+        vitoriasRounds = {
+            azul: 0,
+            vermelho: 0
         };
 
         lutaEncerrada = false;
+        roundEncerrado = false;
 
-        modoGiro.azul = false;
-        modoGiro.vermelho = false;
+        zerarPontuacaoRound();
 
         cronometroAtivo = false;
-
         clearInterval(intervaloCronometro);
-
         intervaloCronometro = null;
 
         estadoFaltas.textContent = "";
         estadoCronometro.textContent = "Aguardando início";
 
-        document.querySelectorAll("[data-falta-menu]").forEach(botao => {
-
-            botao.setAttribute("aria-expanded", "false");
-
-        });
-
-        document.querySelectorAll(".opcoes-falta").forEach(menu => {
-
-            menu.classList.add("hidden");
-
-        });
-
+        esconderPainelResultado();
         atualizarPlacar();
+        atualizarPlacarRounds();
+        atualizarNumeroRound();
         atualizarContadoresFalta();
         atualizarCronometro();
 
@@ -216,102 +206,112 @@ formulario.addEventListener("submit", async (evento) => {
 
         atualizarVisualCronometro("neutro");
 
+        document.querySelectorAll("[data-falta-menu]").forEach(botao => {
+            botao.setAttribute("aria-expanded", "false");
+        });
+
+        document.querySelectorAll(".opcoes-falta").forEach(menu => {
+            menu.classList.add("hidden");
+        });
+
         telaConfiguracao.classList.add("hidden");
         telaPlacar.classList.remove("hidden");
 
         document.body.classList.add("modo-placar");
 
     } catch (erro) {
-
-        mensagemErro.textContent =
-            "Não foi possível configurar a luta.";
-
+        mensagemErro.textContent = "Não foi possível configurar a luta.";
         console.error(erro);
-
     }
-
 });
 
-function atualizarPlacar() {
+function zerarPontuacaoRound() {
+    pontuacao = {
+        azul: 0,
+        vermelho: 0
+    };
 
+    faltas = {
+        azul: {
+            kyongGo: 0,
+            gamJeom: 0,
+            penalidade: 0
+        },
+
+        vermelho: {
+            kyongGo: 0,
+            gamJeom: 0,
+            penalidade: 0
+        }
+    };
+
+    modoGiro = {
+        azul: false,
+        vermelho: false
+    };
+}
+
+function atualizarPlacar() {
     pontosAzul.textContent = pontuacao.azul;
     pontosVermelho.textContent = pontuacao.vermelho;
+}
 
+function atualizarPlacarRounds() {
+    roundsAzul.textContent = vitoriasRounds.azul;
+    roundsVermelho.textContent = vitoriasRounds.vermelho;
+}
+
+function atualizarNumeroRound() {
+    numeroRound.textContent = `ROUND ${roundAtual}`;
 }
 
 function atualizarIndicadorGiro(lado) {
-
     const botaoGiro = document.querySelector(
         `[data-lado="${lado}"][data-acao="giro"]`
     );
 
     const indicador = document.getElementById(
-        lado === "azul"
-            ? "modoGiroAzul"
-            : "modoGiroVermelho"
+        lado === "azul" ? "modoGiroAzul" : "modoGiroVermelho"
     );
 
-    if (!botaoGiro) return;
-
-    botaoGiro.classList.toggle(
-        "giro-ativo",
-        modoGiro[lado]
-    );
-
-    if (indicador) {
-
-        indicador.textContent =
-            `${lado.toUpperCase()}: GIRO ${modoGiro[lado] ? "ATIVADO" : "DESATIVADO"}`;
-
-        indicador.classList.toggle("ativo", modoGiro[lado]);
-
+    if (botaoGiro) {
+        botaoGiro.classList.toggle("giro-ativo", modoGiro[lado]);
     }
 
+    if (indicador) {
+        indicador.textContent = "";
+        indicador.classList.toggle("ativo", modoGiro[lado]);
+    }
 }
 
 function registrarPonto(lado, acao) {
-
-    if (!cronometroAtivo || lutaEncerrada) return;
+    if (!cronometroAtivo || roundEncerrado || lutaEncerrada) return;
 
     if (acao === "giro") {
-
         modoGiro[lado] = !modoGiro[lado];
-
         atualizarIndicadorGiro(lado);
-
         return;
     }
 
     let pontos = 0;
 
     if (modoGiro[lado]) {
-
         if (acao === "colete") {
-
             pontos = PONTOS.giroColete;
-
         } else if (acao === "capacete") {
-
             pontos = PONTOS.giroCapacete;
-
         } else {
-
             pontos = PONTOS[acao] ?? 0;
-
         }
-
     } else {
-
         pontos = PONTOS[acao] ?? 0;
-
     }
 
+    if (pontos <= 0) return;
+
     if (modoGiro[lado]) {
-
         modoGiro[lado] = false;
-
         atualizarIndicadorGiro(lado);
-
     }
 
     pontuacao[lado] += pontos;
@@ -321,74 +321,51 @@ function registrarPonto(lado, acao) {
     console.log(`${lado}: ${acao} (+${pontos} pontos)`);
 
     verificarVitoriaPorGap();
-
 }
 
 document.querySelectorAll("[data-acao]").forEach(botao => {
-
     botao.addEventListener("click", () => {
-
         registrarPonto(
             botao.dataset.lado,
             botao.dataset.acao
         );
-
     });
-
 });
 
 function atualizarContadoresFalta() {
-
     document.getElementById("faltasAzul").textContent =
         `Kyong-go: ${faltas.azul.kyongGo} | Gam-jeom: ${faltas.azul.gamJeom}`;
 
     document.getElementById("faltasVermelho").textContent =
         `Kyong-go: ${faltas.vermelho.kyongGo} | Gam-jeom: ${faltas.vermelho.gamJeom}`;
-
 }
 
 function registrarFalta(lado, tipo) {
+    if (!cronometroAtivo || roundEncerrado || lutaEncerrada) return;
 
-    if (!cronometroAtivo || lutaEncerrada) return;
-
-    const adversario = lado === "azul"
-        ? "vermelho"
-        : "azul";
-
+    const adversario = lado === "azul" ? "vermelho" : "azul";
     const registro = faltas[lado];
 
     if (tipo === "kyong-go") {
-
         registro.kyongGo++;
-
         registro.penalidade += 0.5;
 
         if (registro.kyongGo % 2 === 0) {
-
             pontuacao[adversario] += 1;
-
         }
 
-    }
-
-    else if (tipo === "gam-jeom") {
-
+    } else if (tipo === "gam-jeom") {
         registro.gamJeom++;
-
         registro.penalidade += 1;
 
         pontuacao[lado] -= 1;
-
         pontuacao[adversario] += 1;
 
     } else {
-
         return;
-
     }
 
     atualizarPlacar();
-
     atualizarContadoresFalta();
 
     console.log(
@@ -400,22 +377,22 @@ function registrarFalta(lado, tipo) {
         registro.gamJeom >= 5 ||
         registro.penalidade >= 5
     ) {
-
-        finalizarLuta(
-            `${lado.toUpperCase()} FOI DESCLASSIFICADO POR ACUMULAR FALTAS!`,
+        finalizarRound(
+            adversario,
             "desclassificacao"
         );
+
+        estadoFaltas.textContent =
+            `${lado.toUpperCase()} FOI DESCLASSIFICADO POR ACUMULAR FALTAS!`;
 
         return;
     }
 
     verificarVitoriaPorGap();
-
 }
 
 function verificarVitoriaPorGap() {
-
-    if (lutaEncerrada) return;
+    if (roundEncerrado || lutaEncerrada) return;
 
     const diferenca = Math.abs(
         pontuacao.azul - pontuacao.vermelho
@@ -424,103 +401,209 @@ function verificarVitoriaPorGap() {
     if (diferenca < limiteGap) return;
 
     const vencedor = pontuacao.azul > pontuacao.vermelho
-        ? "AZUL"
-        : "VERMELHO";
+        ? "azul"
+        : "vermelho";
 
-    finalizarLuta(
-        `${vencedor} VENCEU POR POINT GAP! Diferença de ${diferenca} pontos.`,
-        "point-gap"
-    );
-
+    finalizarRound(vencedor, "point-gap");
 }
 
-function finalizarLuta(mensagem, motivo) {
+function finalizarRound(vencedor, motivo) {
+    if (roundEncerrado || lutaEncerrada) return;
 
-    if (lutaEncerrada) return;
-
-    lutaEncerrada = true;
+    roundEncerrado = true;
 
     clearInterval(intervaloCronometro);
 
     cronometroAtivo = false;
+    intervaloCronometro = null;
 
+    desativarGiros();
+    atualizarVisualCronometro("pausado");
+
+    document.querySelectorAll(".opcoes-falta").forEach(menu => {
+        menu.classList.add("hidden");
+    });
+
+    document.querySelectorAll("[data-falta-menu]").forEach(botao => {
+        botao.setAttribute("aria-expanded", "false");
+    });
+
+    painelResultadoRound.classList.remove("hidden");
+
+    if (motivo === "point-gap") {
+        tituloResultadoRound.textContent = "Round encerrado!";
+        mensagemResultadoRound.textContent =
+            `Vitória por Point Gap! Diferença de ${Math.abs(pontuacao.azul - pontuacao.vermelho)} pontos.`;
+    }
+
+    if (motivo === "desclassificacao") {
+        tituloResultadoRound.textContent = "Desclassificação!";
+        mensagemResultadoRound.textContent =
+            `${vencedor.toUpperCase()} venceu o round por desclassificação do adversário.`;
+    }
+
+    if (motivo === "tempo") {
+        tituloResultadoRound.textContent = "Tempo encerrado!";
+
+        if (vencedor) {
+            mensagemResultadoRound.textContent =
+                `Vitória de ${vencedor.toUpperCase()} por pontuação.`;
+        } else {
+            mensagemResultadoRound.textContent =
+                "O round terminou empatado.";
+        }
+    }
+
+    estadoCronometro.textContent = "Round encerrado";
+
+    if (!vencedor) {
+        decisaoEmpate.classList.remove("hidden");
+        botaoProximoRound.classList.add("hidden");
+        return;
+    }
+
+    decisaoEmpate.classList.add("hidden");
+
+    registrarVitoriaRound(vencedor);
+}
+
+function registrarVitoriaRound(vencedor) {
+    if (lutaEncerrada) return;
+
+    vitoriasRounds[vencedor]++;
+
+    atualizarPlacarRounds();
+
+    const maioriaNecessaria = Math.ceil(formatoRounds / 2);
+
+    if (vitoriasRounds[vencedor] >= maioriaNecessaria) {
+        encerrarLuta(vencedor);
+        return;
+    }
+
+    botaoProximoRound.classList.remove("hidden");
+}
+
+function encerrarLuta(vencedor) {
+    lutaEncerrada = true;
+    roundEncerrado = true;
+
+    clearInterval(intervaloCronometro);
+
+    cronometroAtivo = false;
     intervaloCronometro = null;
 
     desativarGiros();
 
+    decisaoEmpate.classList.add("hidden");
+    botaoProximoRound.classList.add("hidden");
+
+    painelVencedorLuta.classList.remove("hidden");
+
+    mensagemVencedorLuta.textContent =
+        `${vencedor.toUpperCase()} VENCEU A LUTA!`;
+
+    estadoCronometro.textContent = "LUTA ENCERRADA";
+
     atualizarVisualCronometro("pausado");
 
-
-    if (motivo === "desclassificacao") {
-
-        estadoFaltas.textContent = mensagem;
-
-        estadoCronometro.textContent = "LUTA ENCERRADA";
-
-    } else if (motivo === "point-gap") {
-
-        estadoFaltas.textContent = "";
-
-        estadoCronometro.textContent = mensagem;
-
-    }
-
-    console.log("Luta encerrada:", mensagem);
-
+    console.log("Luta encerrada:", vencedor);
 }
 
+function iniciarProximoRound() {
+    if (!roundEncerrado || lutaEncerrada) return;
+
+    roundAtual++;
+
+    roundEncerrado = false;
+
+    zerarPontuacaoRound();
+
+    tempoAtual = duracaoInicial;
+
+    cronometroAtivo = false;
+
+    clearInterval(intervaloCronometro);
+    intervaloCronometro = null;
+
+    esconderPainelResultado();
+
+    atualizarPlacar();
+    atualizarContadoresFalta();
+    atualizarNumeroRound();
+    atualizarCronometro();
+
+    atualizarIndicadorGiro("azul");
+    atualizarIndicadorGiro("vermelho");
+
+    atualizarVisualCronometro("neutro");
+
+    estadoFaltas.textContent = "";
+    estadoCronometro.textContent = "Aguardando início do próximo round";
+}
+
+function esconderPainelResultado() {
+    painelResultadoRound.classList.add("hidden");
+    decisaoEmpate.classList.add("hidden");
+    botaoProximoRound.classList.add("hidden");
+    painelVencedorLuta.classList.add("hidden");
+}
+
+botaoVencedorAzul.addEventListener("click", () => {
+    if (!roundEncerrado || lutaEncerrada) return;
+
+    decisaoEmpate.classList.add("hidden");
+    mensagemResultadoRound.textContent = "O árbitro declarou AZUL vencedor.";
+
+    registrarVitoriaRound("azul");
+});
+
+botaoVencedorVermelho.addEventListener("click", () => {
+    if (!roundEncerrado || lutaEncerrada) return;
+
+    decisaoEmpate.classList.add("hidden");
+    mensagemResultadoRound.textContent = "O árbitro declarou VERMELHO vencedor.";
+
+    registrarVitoriaRound("vermelho");
+});
+
+botaoProximoRound.addEventListener("click", iniciarProximoRound);
+
 document.querySelectorAll("[data-falta-menu]").forEach(botao => {
-
     botao.addEventListener("click", () => {
-
-        if (!cronometroAtivo || lutaEncerrada) return;
+        if (!cronometroAtivo || roundEncerrado || lutaEncerrada) return;
 
         const lado = botao.dataset.faltaMenu;
 
         const menu = document.getElementById(
-            lado === "azul"
-                ? "menuFaltasAzul"
-                : "menuFaltasVermelho"
+            lado === "azul" ? "menuFaltasAzul" : "menuFaltasVermelho"
         );
 
         const abrir = menu.classList.contains("hidden");
 
         document.querySelectorAll(".opcoes-falta").forEach(item => {
-
             item.classList.add("hidden");
-
         });
 
         document.querySelectorAll("[data-falta-menu]").forEach(item => {
-
             item.setAttribute("aria-expanded", "false");
-
         });
 
         menu.classList.toggle("hidden", !abrir);
 
-        botao.setAttribute(
-            "aria-expanded",
-            String(abrir)
-        );
-
+        botao.setAttribute("aria-expanded", String(abrir));
     });
-
 });
 
 document.querySelectorAll("[data-falta][data-lado]").forEach(botao => {
-
     botao.addEventListener("click", () => {
-
         const lado = botao.dataset.lado;
         const tipo = botao.dataset.falta;
 
         registrarFalta(lado, tipo);
 
         const menu = document.getElementById(
-            lado === "azul"
-                ? "menuFaltasAzul"
-                : "menuFaltasVermelho"
+            lado === "azul" ? "menuFaltasAzul" : "menuFaltasVermelho"
         );
 
         menu.classList.add("hidden");
@@ -528,14 +611,10 @@ document.querySelectorAll("[data-falta][data-lado]").forEach(botao => {
         document.querySelector(
             `[data-falta-menu="${lado}"]`
         ).setAttribute("aria-expanded", "false");
-
     });
-
 });
 
-
 function atualizarVisualCronometro(estado) {
-
     elementoCronometro.classList.toggle(
         "em-andamento",
         estado === "andamento"
@@ -545,38 +624,29 @@ function atualizarVisualCronometro(estado) {
         "pausado",
         estado === "pausado"
     );
-
 }
 
 function atualizarCronometro() {
-
     const minutos = Math.floor(tempoAtual / 60);
-
     const segundos = tempoAtual % 60;
 
     tempoRestante.textContent =
         `${String(minutos).padStart(2, "0")}:${String(segundos).padStart(2, "0")}`;
-
 }
 
 function desativarGiros() {
-
     modoGiro.azul = false;
-
     modoGiro.vermelho = false;
 
     atualizarIndicadorGiro("azul");
-
     atualizarIndicadorGiro("vermelho");
-
 }
 
-
 function iniciarCronometro() {
-
     if (
         cronometroAtivo ||
         tempoAtual <= 0 ||
+        roundEncerrado ||
         lutaEncerrada
     ) return;
 
@@ -587,39 +657,37 @@ function iniciarCronometro() {
     atualizarVisualCronometro("andamento");
 
     intervaloCronometro = setInterval(() => {
-
         tempoAtual--;
 
         atualizarCronometro();
 
         if (tempoAtual <= 0) {
-
             clearInterval(intervaloCronometro);
 
             cronometroAtivo = false;
-
             intervaloCronometro = null;
-
-            atualizarVisualCronometro("neutro");
 
             desativarGiros();
 
-            estadoCronometro.textContent = "Tempo encerrado";
+            let vencedor = null;
 
+            if (pontuacao.azul > pontuacao.vermelho) {
+                vencedor = "azul";
+            } else if (pontuacao.vermelho > pontuacao.azul) {
+                vencedor = "vermelho";
+            }
+
+            finalizarRound(vencedor, "tempo");
         }
-
     }, 1000);
-
 }
 
 function pausarCronometro() {
-
-    if (!cronometroAtivo) return;
+    if (!cronometroAtivo || roundEncerrado || lutaEncerrada) return;
 
     clearInterval(intervaloCronometro);
 
     cronometroAtivo = false;
-
     intervaloCronometro = null;
 
     atualizarVisualCronometro("pausado");
@@ -627,33 +695,27 @@ function pausarCronometro() {
     desativarGiros();
 
     estadoCronometro.textContent = "Combate pausado";
-
 }
 
 function reiniciarCronometro() {
-
-    if (lutaEncerrada) return;
+    if (roundEncerrado || lutaEncerrada) return;
 
     clearInterval(intervaloCronometro);
 
     cronometroAtivo = false;
-
     intervaloCronometro = null;
 
     tempoAtual = duracaoInicial;
 
     atualizarCronometro();
-
     atualizarVisualCronometro("neutro");
 
     desativarGiros();
 
     estadoCronometro.textContent = "Cronômetro reiniciado";
-
 }
 
+
 botaoIniciar.addEventListener("click", iniciarCronometro);
-
 botaoPausar.addEventListener("click", pausarCronometro);
-
 botaoReiniciar.addEventListener("click", reiniciarCronometro);

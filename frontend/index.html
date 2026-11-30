@@ -120,6 +120,24 @@
 
                 </div>
 
+
+                <div class="campo campo-formato">
+
+                    <label for="formatoRounds">Formato da disputa</label>
+
+                    <select id="formatoRounds" required>
+                        <option value="1">Melhor de 1</option>
+                        <option value="3" selected>Melhor de 3</option>
+                        <option value="5">Melhor de 5</option>
+                    </select>
+
+                    <small>
+                        Escolha a quantidade de rounds da disputa.
+                    </small>
+
+                </div>
+
+
                 <p
                     id="mensagemErro"
                     class="mensagem-erro"
@@ -153,13 +171,35 @@
 
             <header class="topo-placar">
 
-                <div
-                    class="cronometro"
-                    role="timer"
-                    aria-label="Tempo restante"
-                >
-                    <span id="tempoRestante">01:30</span>
+
+            <header class="topo-placar">
+
+                <div class="placar-rounds placar-rounds-azul">
+                    <span>AZUL</span>
+                    <strong id="roundsAzul">0</strong>
                 </div>
+
+                <div class="cronometro-container">
+
+                    <span id="numeroRound">ROUND 1</span>
+
+                    <div
+                        class="cronometro"
+                        role="timer"
+                        aria-label="Tempo restante"
+                    >
+                        <span id="tempoRestante">01:30</span>
+                    </div>
+
+                </div>
+
+                <div class="placar-rounds placar-rounds-vermelho">
+                    <span>VERMELHO</span>
+                    <strong id="roundsVermelho">0</strong>
+                </div>
+
+            </header>
+
 
             </header>
 
@@ -383,6 +423,39 @@
             </p>
 
             <p id="estadoFaltas" class="estado-faltas" role="alert" aria-live="assertive"></p>
+
+
+            <section id="painelResultadoRound" class="painel-resultado-round hidden">
+
+                <h2 id="tituloResultadoRound">Round encerrado</h2>
+
+                <p id="mensagemResultadoRound"></p>
+
+                <div id="decisaoEmpate" class="decisao-empate hidden">
+
+                    <p>Selecione o vencedor do round:</p>
+
+                    <button type="button" id="btnVencedorAzul">
+                        AZUL VENCEU
+                    </button>
+
+                    <button type="button" id="btnVencedorVermelho">
+                        VERMELHO VENCEU
+                    </button>
+
+                </div>
+
+                <button type="button" id="btnProximoRound" class="hidden">
+                    Iniciar próximo round
+                </button>
+
+                <div id="painelVencedorLuta" class="hidden">
+                    <h2 id="mensagemVencedorLuta"></h2>
+                    <p>Luta encerrada.</p>
+                </div>
+
+            </section>
+
 
         </section>
 
