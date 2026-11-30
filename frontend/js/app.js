@@ -188,6 +188,7 @@ formulario.addEventListener("submit", async (evento) => {
         zerarPontuacaoRound();
 
         cronometroAtivo = false;
+
         clearInterval(intervaloCronometro);
         intervaloCronometro = null;
 
@@ -195,6 +196,7 @@ formulario.addEventListener("submit", async (evento) => {
         estadoCronometro.textContent = "Aguardando início";
 
         esconderPainelResultado();
+
         atualizarPlacar();
         atualizarPlacarRounds();
         atualizarNumeroRound();
@@ -377,18 +379,59 @@ function registrarFalta(lado, tipo) {
         registro.gamJeom >= 5 ||
         registro.penalidade >= 5
     ) {
-        finalizarRound(
-            adversario,
-            "desclassificacao"
-        );
-
-        estadoFaltas.textContent =
-            `${lado.toUpperCase()} FOI DESCLASSIFICADO POR ACUMULAR FALTAS!`;
-
+        finalizarLutaPorDesclassificacao(lado, adversario);
         return;
     }
 
     verificarVitoriaPorGap();
+}
+
+function finalizarLutaPorDesclassificacao(infrator, vencedor) {
+    if (lutaEncerrada) return;
+
+    lutaEncerrada = true;
+    roundEncerrado = true;
+
+    clearInterval(intervaloCronometro);
+
+    cronometroAtivo = false;
+    intervaloCronometro = null;
+
+    desativarGiros();
+    atualizarVisualCronometro("pausado");
+
+    document.querySelectorAll(".opcoes-falta").forEach(menu => {
+        menu.classList.add("hidden");
+    });
+
+    document.querySelectorAll("[data-falta-menu]").forEach(botao => {
+        botao.setAttribute("aria-expanded", "false");
+    });
+
+    decisaoEmpate.classList.add("hidden");
+    botaoProximoRound.classList.add("hidden");
+
+    painelResultadoRound.classList.remove("hidden");
+    painelVencedorLuta.classList.remove("hidden");
+
+    tituloResultadoRound.textContent = "LUTA ENCERRADA POR DESCLASSIFICAÇÃO";
+
+    mensagemResultadoRound.textContent =
+        `${infrator.toUpperCase()} foi desclassificado por acúmulo de faltas.`;
+
+    mensagemVencedorLuta.textContent =
+        `${vencedor.toUpperCase()} VENCEU A LUTA!`;
+
+    estadoFaltas.textContent =
+        `${infrator.toUpperCase()} FOI DESCLASSIFICADO POR ACUMULAR FALTAS!`;
+
+    estadoCronometro.textContent = "LUTA ENCERRADA";
+
+    atualizarVisualCronometro("pausado");
+
+    console.log(
+        `Luta encerrada: ${infrator} desclassificado. Vencedor: ${vencedor}.`
+    );
 }
 
 function verificarVitoriaPorGap() {
@@ -432,14 +475,9 @@ function finalizarRound(vencedor, motivo) {
 
     if (motivo === "point-gap") {
         tituloResultadoRound.textContent = "Round encerrado!";
+
         mensagemResultadoRound.textContent =
             `Vitória por Point Gap! Diferença de ${Math.abs(pontuacao.azul - pontuacao.vermelho)} pontos.`;
-    }
-
-    if (motivo === "desclassificacao") {
-        tituloResultadoRound.textContent = "Desclassificação!";
-        mensagemResultadoRound.textContent =
-            `${vencedor.toUpperCase()} venceu o round por desclassificação do adversário.`;
     }
 
     if (motivo === "tempo") {
@@ -485,6 +523,8 @@ function registrarVitoriaRound(vencedor) {
 }
 
 function encerrarLuta(vencedor) {
+    if (lutaEncerrada) return;
+
     lutaEncerrada = true;
     roundEncerrado = true;
 
@@ -542,6 +582,7 @@ function iniciarProximoRound() {
     estadoCronometro.textContent = "Aguardando início do próximo round";
 }
 
+
 function esconderPainelResultado() {
     painelResultadoRound.classList.add("hidden");
     decisaoEmpate.classList.add("hidden");
@@ -553,7 +594,9 @@ botaoVencedorAzul.addEventListener("click", () => {
     if (!roundEncerrado || lutaEncerrada) return;
 
     decisaoEmpate.classList.add("hidden");
-    mensagemResultadoRound.textContent = "O árbitro declarou AZUL vencedor.";
+
+    mensagemResultadoRound.textContent =
+        "O árbitro declarou AZUL vencedor.";
 
     registrarVitoriaRound("azul");
 });
@@ -562,7 +605,9 @@ botaoVencedorVermelho.addEventListener("click", () => {
     if (!roundEncerrado || lutaEncerrada) return;
 
     decisaoEmpate.classList.add("hidden");
-    mensagemResultadoRound.textContent = "O árbitro declarou VERMELHO vencedor.";
+
+    mensagemResultadoRound.textContent =
+        "O árbitro declarou VERMELHO vencedor.";
 
     registrarVitoriaRound("vermelho");
 });
