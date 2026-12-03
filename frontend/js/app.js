@@ -23,7 +23,8 @@ const elementoCronometro = document.querySelector(".cronometro");
 
 const botaoIniciar = document.getElementById("btnIniciarTempo");
 const botaoPausar = document.getElementById("btnPausarTempo");
-const botaoReiniciar = document.getElementById("btnReiniciarTempo");
+const botaoReiniciarLuta = document.getElementById("btnReiniciarLuta");
+const botaoFecharLuta = document.getElementById("btnFecharLuta");
 
 const estadoCronometro = document.getElementById("estadoCronometro");
 const estadoFaltas = document.getElementById("estadoFaltas");
@@ -360,7 +361,9 @@ function registrarFalta(lado, tipo) {
         registro.gamJeom++;
         registro.penalidade += 1;
 
-        pontuacao[lado] -= 1;
+        // O atleta penalizado perde um ponto somente se já tiver pontuação.
+        // O adversário sempre recebe um ponto pelo Gam-jeom.
+        pontuacao[lado] = Math.max(0, pontuacao[lado] - 1);
         pontuacao[adversario] += 1;
 
     } else {
@@ -589,6 +592,61 @@ function esconderPainelResultado() {
     botaoProximoRound.classList.add("hidden");
     painelVencedorLuta.classList.add("hidden");
 }
+
+// Reinicia a luta inteira, sem alterar as configurações escolhidas no formulário.
+function reiniciarLutaCompleta() {
+    clearInterval(intervaloCronometro);
+    intervaloCronometro = null;
+    cronometroAtivo = false;
+
+    lutaEncerrada = false;
+    roundEncerrado = false;
+    roundAtual = 1;
+
+    vitoriasRounds = {
+        azul: 0,
+        vermelho: 0
+    };
+
+    zerarPontuacaoRound();
+    tempoAtual = duracaoInicial;
+
+    estadoFaltas.textContent = "";
+    estadoCronometro.textContent = "Aguardando início";
+
+    document.querySelectorAll(".opcoes-falta").forEach(menu => {
+        menu.classList.add("hidden");
+    });
+
+    document.querySelectorAll("[data-falta-menu]").forEach(botao => {
+        botao.setAttribute("aria-expanded", "false");
+    });
+
+    atualizarPlacar();
+    atualizarPlacarRounds();
+    atualizarNumeroRound();
+    atualizarContadoresFalta();
+    atualizarCronometro();
+
+    atualizarIndicadorGiro("azul");
+    atualizarIndicadorGiro("vermelho");
+    atualizarVisualCronometro("neutro");
+    esconderPainelResultado();
+}
+
+function fecharLuta() {
+    reiniciarLutaCompleta();
+
+    telaPlacar.classList.add("hidden");
+    telaConfiguracao.classList.add("hidden");
+    telaInicial.classList.remove("hidden");
+    document.body.classList.remove("modo-placar");
+
+    status.textContent = "Pronto para iniciar uma nova luta.";
+}
+
+botaoReiniciarLuta.addEventListener("click", reiniciarLutaCompleta);
+botaoFecharLuta.addEventListener("click", fecharLuta);
 
 botaoVencedorAzul.addEventListener("click", () => {
     if (!roundEncerrado || lutaEncerrada) return;

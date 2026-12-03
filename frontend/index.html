@@ -11,6 +11,7 @@
     <title>ChronosCT TKD</title>
 
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/ajustes.css">
     <script src="js/app.js" defer></script>
 </head>
 
@@ -98,6 +99,8 @@
 
                 </div>
                 
+                <div class="configuracoes-disputa">
+
                 <div class="campo campo-gap">
 
                     <label for="limiteGap">
@@ -137,6 +140,8 @@
 
                 </div>
 
+                </div>
+
 
                 <p
                     id="mensagemErro"
@@ -169,8 +174,13 @@
 
             <!-- Cronômetro -->
 
-            <header class="topo-placar">
-
+            <button
+                type="button"
+                id="btnFecharLuta"
+                class="botao-fechar-luta"
+                aria-label="Fechar luta e voltar à tela inicial"
+                title="Voltar à tela inicial"
+            >&times;</button>
 
             <header class="topo-placar">
 
@@ -197,9 +207,6 @@
                     <span>VERMELHO</span>
                     <strong id="roundsVermelho">0</strong>
                 </div>
-
-            </header>
-
 
             </header>
 
@@ -412,8 +419,8 @@
                     Pausar
                 </button>
 
-                <button type="button" id="btnReiniciarTempo">
-                    Reiniciar
+                <button type="button" id="btnReiniciarLuta" class="botao-reiniciar-luta">
+                    Reiniciar luta
                 </button>
 
             </div>
