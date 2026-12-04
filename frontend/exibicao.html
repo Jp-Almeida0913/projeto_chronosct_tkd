@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080a16">
+    <title>ChronosCT TKD - Exibição</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { width: 100%; height: 100%; overflow: hidden; }
+        body {
+            background: #080a16; color: #fff; font-family: Arial, sans-serif;
+            display: flex; align-items: stretch; justify-content: center;
+        }
+        .painel {
+            width: 100%; height: 100%; min-height: 0; padding: clamp(18px, 3vw, 56px);
+            display: grid; grid-template-rows: auto minmax(0, 1fr); gap: clamp(20px, 4vh, 48px);
+        }
+        .topo {
+            display: grid; grid-template-columns: 1fr 1.4fr 1fr; align-items: center;
+            gap: 2vw; min-height: 0;
+        }
+        .rounds { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .rounds span { font-size: clamp(18px, 2.3vw, 36px); font-weight: 900; letter-spacing: .08em; }
+        .rounds strong { font-size: clamp(48px, 7vw, 112px); line-height: 1; font-variant-numeric: tabular-nums; }
+        .azul { color: #1684ff; }
+        .vermelho { color: #ff344b; }
+        .centro { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+        #numeroRound { color: #aebbd2; font-size: clamp(16px, 2vw, 30px); font-weight: 800; letter-spacing: .12em; }
+        .cronometro {
+            width: 100%; padding: clamp(12px, 2vw, 28px) 10px;
+            border: 4px solid #34415f; border-radius: 30px; text-align: center;
+            background: #0d1426; box-shadow: 0 0 28px rgba(65, 90, 150, .14);
+        }
+        #tempo { font-size: clamp(54px, 9vw, 150px); font-weight: 900; line-height: 1; letter-spacing: .035em; font-variant-numeric: tabular-nums; }
+        .cronometro.andamento { border-color: #169b52; }
+        .cronometro.pausado { border-color: #e13c48; }
+        .area-placar { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 34px); min-height: 0; }
+        .atleta { min-width: 0; border-radius: 28px; padding: clamp(16px, 2.5vw, 42px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; align-items: center; text-align: center; }
+        .atleta.azul { background: linear-gradient(145deg, #0d2c52, #08182e); border: 3px solid #087bff; }
+        .atleta.vermelho { background: linear-gradient(145deg, #521522, #260b13); border: 3px solid #ff253b; }
+        .nome { font-size: clamp(24px, 3vw, 48px); font-weight: 900; letter-spacing: .1em; }
+        .pontos { font-size: clamp(100px, 22vw, 330px); line-height: .95; font-weight: 900; font-variant-numeric: tabular-nums; }
+        .faltas { font-size: clamp(15px, 1.8vw, 28px); font-weight: 700; line-height: 1.5; color: #e2e8f3; overflow-wrap: anywhere; }
+        @media (max-aspect-ratio: 1/1) {
+            .painel { grid-template-rows: auto minmax(0, 1fr); }
+            .topo { grid-template-columns: 1fr 1.5fr 1fr; }
+            .area-placar { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+            .pontos { font-size: clamp(72px, 15vh, 180px); }
+        }
+    </style>
+</head>
+<body>
+    <main class="painel" aria-label="Placar público da luta">
+        <header class="topo">
+            <div class="rounds azul"><span>AZUL</span><strong id="roundsAzul">0</strong></div>
+            <div class="centro">
+                <span id="numeroRound">ROUND 1</span>
+                <div class="cronometro" id="caixaCronometro"><span id="tempo">01:30</span></div>
+            </div>
+            <div class="rounds vermelho"><span>VERMELHO</span><strong id="roundsVermelho">0</strong></div>
+        </header>
+        <section class="area-placar">
+            <article class="atleta azul">
+                <h1 class="nome">AZUL</h1>
+                <strong class="pontos" id="pontosAzul">0</strong>
+                <p class="faltas" id="faltasAzul">Kyong-go: 0 | Gam-jeom: 0</p>
+            </article>
+            <article class="atleta vermelho">
+                <h1 class="nome">VERMELHO</h1>
+                <strong class="pontos" id="pontosVermelho">0</strong>
+                <p class="faltas" id="faltasVermelho">Kyong-go: 0 | Gam-jeom: 0</p>
+            </article>
+        </section>
+    </main>
+    <script>
+        const elementos = {
+            tempo: document.getElementById('tempo'),
+            round: document.getElementById('numeroRound'),
+            roundsAzul: document.getElementById('roundsAzul'),
+            roundsVermelho: document.getElementById('roundsVermelho'),
+            pontosAzul: document.getElementById('pontosAzul'),
+            pontosVermelho: document.getElementById('pontosVermelho'),
+            faltasAzul: document.getElementById('faltasAzul'),
+            faltasVermelho: document.getElementById('faltasVermelho')
+        };
+        const caixaCronometro = document.getElementById('caixaCronometro');
+        let consultaAtiva = false;
+        async function atualizar() {
+            if (!window.pywebview || !window.pywebview.api) return;
+            try {
+                const estado = await window.pywebview.api.obter_estado_exibicao();
+                elementos.tempo.textContent = estado.tempo ?? '00:00';
+                elementos.round.textContent = `ROUND ${estado.round ?? 1}`;
+                elementos.roundsAzul.textContent = estado.roundsAzul ?? 0;
+                elementos.roundsVermelho.textContent = estado.roundsVermelho ?? 0;
+                elementos.pontosAzul.textContent = estado.pontosAzul ?? 0;
+                elementos.pontosVermelho.textContent = estado.pontosVermelho ?? 0;
+                elementos.faltasAzul.textContent = estado.faltasAzul ?? 'Kyong-go: 0 | Gam-jeom: 0';
+                elementos.faltasVermelho.textContent = estado.faltasVermelho ?? 'Kyong-go: 0 | Gam-jeom: 0';
+                caixaCronometro.classList.toggle('andamento', estado.cronometroEstado === 'andamento');
+                caixaCronometro.classList.toggle('pausado', estado.cronometroEstado === 'pausado');
+            } catch (erro) {
+                console.error('Não foi possível atualizar o placar público:', erro);
+            }
+        }
+        window.addEventListener('pywebviewready', () => {
+            if (consultaAtiva) return;
+            consultaAtiva = true;
+            atualizar();
+            setInterval(atualizar, 150);
+        });
+    </script>
+</body>
+</html>

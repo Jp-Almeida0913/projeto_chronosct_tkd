@@ -7,30 +7,25 @@ from backend.app import ChronosAPI
 
 
 def obter_caminho_recurso(caminho):
-    """
-    Localiza arquivos tanto durante o desenvolvimento
-    quanto depois do empacotamento com PyInstaller.
-    """
-
+    """Localiza arquivos durante o desenvolvimento e no executável."""
     if getattr(sys, "frozen", False):
         pasta_base = Path(sys._MEIPASS)
     else:
         pasta_base = Path(__file__).resolve().parent
-
     return pasta_base / caminho
 
 
 def main():
-    api = ChronosAPI()
-
-    arquivo_html = obter_caminho_recurso(
-        Path("frontend") / "index.html"
-    )
+    pasta_frontend = obter_caminho_recurso(Path("frontend"))
+    arquivo_html = pasta_frontend / "index.html"
+    arquivo_exibicao = pasta_frontend / "exibicao.html"
 
     if not arquivo_html.exists():
-        raise FileNotFoundError(
-            f"Arquivo da interface não encontrado: {arquivo_html}"
-        )
+        raise FileNotFoundError(f"Arquivo da interface não encontrado: {arquivo_html}")
+    if not arquivo_exibicao.exists():
+        raise FileNotFoundError(f"Arquivo de exibição não encontrado: {arquivo_exibicao}")
+
+    api = ChronosAPI(arquivo_exibicao)
 
     webview.create_window(
         title="ChronosCT TKD",
@@ -43,9 +38,7 @@ def main():
         background_color="#101522"
     )
 
-    # Desativa o modo de depuração no executável.
     modo_debug = not getattr(sys, "frozen", False)
-
     webview.start(debug=modo_debug)
 
 

@@ -1,6 +1,13 @@
 const telaInicial = document.getElementById("telaInicial");
+const telaAtalhos = document.getElementById("telaAtalhos");
 const telaConfiguracao = document.getElementById("telaConfiguracao");
 const telaPlacar = document.getElementById("telaPlacar");
+
+const botaoConfigurarAtalhos = document.getElementById("btnConfigurarAtalhos");
+const botaoVoltarAtalhos = document.getElementById("btnVoltarAtalhos");
+const botaoRestaurarAtalhos = document.getElementById("btnRestaurarAtalhos");
+const listaAtalhos = document.getElementById("listaAtalhos");
+const mensagemAtalhos = document.getElementById("mensagemAtalhos");
 
 const botaoCriarLuta = document.getElementById("btnCriarLuta");
 const botaoVoltar = document.getElementById("btnVoltar");
@@ -11,6 +18,9 @@ const campoMinutos = document.getElementById("minutos");
 const campoSegundos = document.getElementById("segundos");
 const campoLimiteGap = document.getElementById("limiteGap");
 const campoFormatoRounds = document.getElementById("formatoRounds");
+const checkboxExibicaoSecundaria = document.getElementById("habilitarExibicaoSecundaria");
+const statusMonitorSecundario = document.getElementById("statusMonitorSecundario");
+let exibicaoSecundariaAtiva = false;
 
 const mensagemErro = document.getElementById("mensagemErro");
 const status = document.getElementById("status");
@@ -103,6 +113,11 @@ window.addEventListener("pywebviewready", async () => {
     try {
         const resposta = await window.pywebview.api.verificar_conexao();
         status.textContent = resposta.mensagem;
+
+        const monitores = await window.pywebview.api.verificar_segunda_tela();
+        checkboxExibicaoSecundaria.disabled = !monitores.disponivel;
+        statusMonitorSecundario.textContent = monitores.mensagem;
+        statusMonitorSecundario.classList.toggle("monitor-disponivel", monitores.disponivel);
     } catch (erro) {
         status.textContent = "Erro ao conectar com Python.";
         console.error(erro);
@@ -119,6 +134,19 @@ botaoVoltar.addEventListener("click", () => {
     telaConfiguracao.classList.add("hidden");
     telaInicial.classList.remove("hidden");
     mensagemErro.textContent = "";
+});
+
+botaoConfigurarAtalhos.addEventListener("click", () => {
+    telaInicial.classList.add("hidden");
+    telaAtalhos.classList.remove("hidden");
+    mensagemAtalhos.textContent = "As configurações são salvas automaticamente neste dispositivo.";
+    renderizarListaAtalhos();
+});
+
+botaoVoltarAtalhos.addEventListener("click", () => {
+    telaAtalhos.classList.add("hidden");
+    telaInicial.classList.remove("hidden");
+    capturaAtalhoId = null;
 });
 
 formulario.addEventListener("submit", async (evento) => {
@@ -160,6 +188,18 @@ formulario.addEventListener("submit", async (evento) => {
     }
 
     try {
+        if (checkboxExibicaoSecundaria.checked) {
+            const resultadoExibicao = await window.pywebview.api.abrir_exibicao();
+            if (!resultadoExibicao.sucesso) {
+                mensagemErro.textContent = resultadoExibicao.mensagem;
+                return;
+            }
+            exibicaoSecundariaAtiva = true;
+        } else {
+            exibicaoSecundariaAtiva = false;
+            await window.pywebview.api.fechar_exibicao();
+        }
+
         const resposta = await window.pywebview.api.criar_luta(
             minutos,
             segundos
@@ -221,6 +261,7 @@ formulario.addEventListener("submit", async (evento) => {
         telaPlacar.classList.remove("hidden");
 
         document.body.classList.add("modo-placar");
+        sincronizarExibicaoSecundaria();
 
     } catch (erro) {
         mensagemErro.textContent = "Não foi possível configurar a luta.";
@@ -254,18 +295,41 @@ function zerarPontuacaoRound() {
     };
 }
 
+function sincronizarExibicaoSecundaria() {
+    if (!exibicaoSecundariaAtiva || !window.pywebview?.api) return;
+
+    const estado = {
+        tempo: tempoRestante.textContent,
+        round: roundAtual,
+        roundsAzul: vitoriasRounds.azul,
+        roundsVermelho: vitoriasRounds.vermelho,
+        pontosAzul: pontuacao.azul,
+        pontosVermelho: pontuacao.vermelho,
+        faltasAzul: document.getElementById("faltasAzul").textContent,
+        faltasVermelho: document.getElementById("faltasVermelho").textContent,
+        cronometroEstado: cronometroAtivo ? "andamento" : (roundEncerrado || lutaEncerrada ? "pausado" : "neutro")
+    };
+
+    window.pywebview.api.atualizar_estado_exibicao(estado).catch(erro => {
+        console.error("Falha ao sincronizar a segunda tela:", erro);
+    });
+}
+
 function atualizarPlacar() {
     pontosAzul.textContent = pontuacao.azul;
     pontosVermelho.textContent = pontuacao.vermelho;
+    sincronizarExibicaoSecundaria();
 }
 
 function atualizarPlacarRounds() {
     roundsAzul.textContent = vitoriasRounds.azul;
     roundsVermelho.textContent = vitoriasRounds.vermelho;
+    sincronizarExibicaoSecundaria();
 }
 
 function atualizarNumeroRound() {
     numeroRound.textContent = `ROUND ${roundAtual}`;
+    sincronizarExibicaoSecundaria();
 }
 
 function atualizarIndicadorGiro(lado) {
@@ -341,6 +405,8 @@ function atualizarContadoresFalta() {
 
     document.getElementById("faltasVermelho").textContent =
         `Kyong-go: ${faltas.vermelho.kyongGo} | Gam-jeom: ${faltas.vermelho.gamJeom}`;
+
+    sincronizarExibicaoSecundaria();
 }
 
 function registrarFalta(lado, tipo) {
@@ -634,8 +700,13 @@ function reiniciarLutaCompleta() {
     esconderPainelResultado();
 }
 
-function fecharLuta() {
+async function fecharLuta() {
     reiniciarLutaCompleta();
+
+    if (exibicaoSecundariaAtiva && window.pywebview?.api) {
+        await window.pywebview.api.fechar_exibicao();
+        exibicaoSecundariaAtiva = false;
+    }
 
     telaPlacar.classList.add("hidden");
     telaConfiguracao.classList.add("hidden");
@@ -727,6 +798,7 @@ function atualizarVisualCronometro(estado) {
         "pausado",
         estado === "pausado"
     );
+    sincronizarExibicaoSecundaria();
 }
 
 function atualizarCronometro() {
@@ -735,6 +807,7 @@ function atualizarCronometro() {
 
     tempoRestante.textContent =
         `${String(minutos).padStart(2, "0")}:${String(segundos).padStart(2, "0")}`;
+    sincronizarExibicaoSecundaria();
 }
 
 function desativarGiros() {
@@ -800,25 +873,285 @@ function pausarCronometro() {
     estadoCronometro.textContent = "Combate pausado";
 }
 
-function reiniciarCronometro() {
-    if (roundEncerrado || lutaEncerrada) return;
 
-    clearInterval(intervaloCronometro);
 
-    cronometroAtivo = false;
-    intervaloCronometro = null;
 
-    tempoAtual = duracaoInicial;
+// ============================================================
+// CONFIGURAÇÃO E EXECUÇÃO DOS ATALHOS DE TECLADO
+// ============================================================
 
-    atualizarCronometro();
-    atualizarVisualCronometro("neutro");
+const CHAVE_ATALHOS_STORAGE = "chronosct.atalhos.v1";
 
-    desativarGiros();
+const ATALHOS_PADRAO = {
+    alternarCronometro: "Space",
+    coleteAzul: "Digit1",
+    capaceteAzul: "Digit2",
+    socoAzul: "Digit3",
+    giroAzul: "ShiftLeft",
+    coleteVermelho: "Digit7",
+    capaceteVermelho: "Digit8",
+    socoVermelho: "Digit9",
+    giroVermelho: "ShiftRight",
+    reiniciarLuta: "KeyR",
+    fecharLuta: "Escape",
+    vencedorAzul: "F1",
+    vencedorVermelho: "F2",
+    proximoRound: "Enter"
+};
 
-    estadoCronometro.textContent = "Cronômetro reiniciado";
+const DEFINICOES_ATALHOS = [
+    { id: "alternarCronometro", nome: "Iniciar / pausar cronômetro", descricao: "Inicia a luta ou alterna entre pausar e continuar." },
+    { id: "coleteAzul", nome: "Colete azul", descricao: "Adiciona 2 pontos ao competidor azul." },
+    { id: "capaceteAzul", nome: "Capacete azul", descricao: "Adiciona 3 pontos ao competidor azul." },
+    { id: "socoAzul", nome: "Soco azul", descricao: "Adiciona 1 ponto ao competidor azul." },
+    { id: "giroAzul", nome: "Ativar giro azul", descricao: "Ativa ou desativa o próximo golpe giratório azul." },
+    { id: "coleteVermelho", nome: "Colete vermelho", descricao: "Adiciona 2 pontos ao competidor vermelho." },
+    { id: "capaceteVermelho", nome: "Capacete vermelho", descricao: "Adiciona 3 pontos ao competidor vermelho." },
+    { id: "socoVermelho", nome: "Soco vermelho", descricao: "Adiciona 1 ponto ao competidor vermelho." },
+    { id: "giroVermelho", nome: "Ativar giro vermelho", descricao: "Ativa ou desativa o próximo golpe giratório vermelho." },
+    { id: "reiniciarLuta", nome: "Reiniciar luta", descricao: "Zera pontos, faltas, rounds e cronômetro da luta atual." },
+    { id: "fecharLuta", nome: "Fechar luta", descricao: "Fecha a luta e retorna à tela inicial." },
+    { id: "vencedorAzul", nome: "Declarar azul vencedor", descricao: "Disponível quando o round termina empatado." },
+    { id: "vencedorVermelho", nome: "Declarar vermelho vencedor", descricao: "Disponível quando o round termina empatado." },
+    { id: "proximoRound", nome: "Iniciar próximo round", descricao: "Avança para o próximo round quando liberado." }
+];
+
+let atalhos = carregarAtalhos();
+let capturaAtalhoId = null;
+
+function carregarAtalhos() {
+    try {
+        const salvo = localStorage.getItem(CHAVE_ATALHOS_STORAGE);
+        if (!salvo) return { ...ATALHOS_PADRAO };
+
+        const dados = JSON.parse(salvo);
+        const combinados = { ...ATALHOS_PADRAO };
+
+        for (const definicao of DEFINICOES_ATALHOS) {
+            if (typeof dados[definicao.id] === "string" && dados[definicao.id].trim()) {
+                combinados[definicao.id] = dados[definicao.id];
+            }
+        }
+
+        const valores = Object.values(combinados);
+        if (new Set(valores).size !== valores.length) {
+            return { ...ATALHOS_PADRAO };
+        }
+
+        return combinados;
+    } catch (erro) {
+        console.warn("Não foi possível carregar os atalhos salvos.", erro);
+        return { ...ATALHOS_PADRAO };
+    }
 }
+
+function salvarAtalhos() {
+    try {
+        localStorage.setItem(CHAVE_ATALHOS_STORAGE, JSON.stringify(atalhos));
+        return true;
+    } catch (erro) {
+        console.error("Não foi possível salvar os atalhos.", erro);
+        mensagemAtalhos.textContent = "Não foi possível salvar as alterações neste dispositivo.";
+        return false;
+    }
+}
+
+function nomeAmigavelTecla(codigo) {
+    const nomes = {
+        Space: "Espaço",
+        ShiftLeft: "Shift esquerdo",
+        ShiftRight: "Shift direito",
+        Escape: "Esc",
+        Enter: "Enter",
+        Backspace: "Backspace",
+        Tab: "Tab",
+        CapsLock: "Caps Lock",
+        ArrowUp: "Seta para cima",
+        ArrowDown: "Seta para baixo",
+        ArrowLeft: "Seta para esquerda",
+        ArrowRight: "Seta para direita",
+        Delete: "Delete"
+    };
+
+    if (nomes[codigo]) return nomes[codigo];
+    if (/^Digit[0-9]$/.test(codigo)) return codigo.replace("Digit", "");
+    if (/^Numpad[0-9]$/.test(codigo)) return `Num ${codigo.replace("Numpad", "")}`;
+    if (/^Key[A-Z]$/.test(codigo)) return codigo.replace("Key", "");
+    return codigo;
+}
+
+function renderizarListaAtalhos() {
+    if (!listaAtalhos) return;
+
+    listaAtalhos.innerHTML = DEFINICOES_ATALHOS.map(definicao => {
+        const capturando = capturaAtalhoId === definicao.id;
+        const tecla = capturando ? "Pressione uma tecla..." : nomeAmigavelTecla(atalhos[definicao.id]);
+
+        return `
+            <div class="atalho-item ${capturando ? "capturando" : ""}">
+                <div class="atalho-info">
+                    <strong>${definicao.nome}</strong>
+                    <small>${definicao.descricao}</small>
+                </div>
+                <div class="atalho-controle">
+                    <span class="atalho-tecla">${tecla}</span>
+                    <button type="button" class="botao-alterar-atalho" data-capturar-atalho="${definicao.id}">
+                        ${capturando ? "Aguardando tecla" : "Alterar"}
+                    </button>
+                    ${capturando ? `<button type="button" class="botao-cancelar-atalho" data-cancelar-captura="${definicao.id}">Cancelar</button>` : ""}
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+listaAtalhos.addEventListener("click", evento => {
+    const botaoCapturar = evento.target.closest("[data-capturar-atalho]");
+    const botaoCancelar = evento.target.closest("[data-cancelar-captura]");
+
+    if (botaoCancelar) {
+        capturaAtalhoId = null;
+        mensagemAtalhos.textContent = "Alteração cancelada.";
+        renderizarListaAtalhos();
+        return;
+    }
+
+    if (botaoCapturar) {
+        capturaAtalhoId = botaoCapturar.dataset.capturarAtalho;
+        mensagemAtalhos.textContent = "Pressione a tecla que deseja atribuir. Para usar Shift, pressione o lado esquerdo ou direito separadamente.";
+        renderizarListaAtalhos();
+    }
+});
+
+botaoRestaurarAtalhos.addEventListener("click", () => {
+    atalhos = { ...ATALHOS_PADRAO };
+    capturaAtalhoId = null;
+    salvarAtalhos();
+    renderizarListaAtalhos();
+    mensagemAtalhos.textContent = "Comandos originais restaurados.";
+});
+
+function teclaPodeSerAtalho(codigo) {
+    return Boolean(codigo) && ![
+        "Unidentified",
+        "ControlLeft", "ControlRight",
+        "AltLeft", "AltRight",
+        "MetaLeft", "MetaRight"
+    ].includes(codigo);
+}
+
+function capturarTecla(evento) {
+    if (!capturaAtalhoId || evento.repeat) return false;
+
+    const codigo = evento.code;
+    if (!teclaPodeSerAtalho(codigo)) {
+        mensagemAtalhos.textContent = "Essa tecla não pode ser usada sozinha. Escolha outra.";
+        evento.preventDefault();
+        return true;
+    }
+
+    const conflito = DEFINICOES_ATALHOS.find(definicao =>
+        definicao.id !== capturaAtalhoId && atalhos[definicao.id] === codigo
+    );
+
+    if (conflito) {
+        mensagemAtalhos.textContent = `A tecla ${nomeAmigavelTecla(codigo)} já está atribuída a “${conflito.nome}”. Escolha outra tecla.`;
+        evento.preventDefault();
+        return true;
+    }
+
+    const definicao = DEFINICOES_ATALHOS.find(item => item.id === capturaAtalhoId);
+    atalhos[capturaAtalhoId] = codigo;
+    capturaAtalhoId = null;
+
+    salvarAtalhos();
+    renderizarListaAtalhos();
+    mensagemAtalhos.textContent = `Comando “${definicao.nome}” atualizado para ${nomeAmigavelTecla(codigo)}.`;
+
+    evento.preventDefault();
+    return true;
+}
+
+function executarAtalho(id) {
+    // Atalhos de combate só funcionam enquanto o placar estiver aberto.
+    if (telaPlacar.classList.contains("hidden")) return false;
+
+    switch (id) {
+        case "alternarCronometro":
+            if (cronometroAtivo) pausarCronometro();
+            else iniciarCronometro();
+            return true;
+
+        case "coleteAzul": registrarPonto("azul", "colete"); return true;
+        case "capaceteAzul": registrarPonto("azul", "capacete"); return true;
+        case "socoAzul": registrarPonto("azul", "soco"); return true;
+        case "giroAzul": registrarPonto("azul", "giro"); return true;
+        case "coleteVermelho": registrarPonto("vermelho", "colete"); return true;
+        case "capaceteVermelho": registrarPonto("vermelho", "capacete"); return true;
+        case "socoVermelho": registrarPonto("vermelho", "soco"); return true;
+        case "giroVermelho": registrarPonto("vermelho", "giro"); return true;
+
+        case "reiniciarLuta":
+            botaoReiniciarLuta.click();
+            return true;
+
+        case "fecharLuta":
+            botaoFecharLuta.click();
+            return true;
+
+        case "vencedorAzul":
+            if (!decisaoEmpate.classList.contains("hidden")) {
+                botaoVencedorAzul.click();
+            }
+            return true;
+
+        case "vencedorVermelho":
+            if (!decisaoEmpate.classList.contains("hidden")) {
+                botaoVencedorVermelho.click();
+            }
+            return true;
+
+        case "proximoRound":
+            if (!botaoProximoRound.classList.contains("hidden")) {
+                botaoProximoRound.click();
+            }
+            return true;
+
+        default:
+            return false;
+    }
+}
+
+window.addEventListener("keydown", evento => {
+    if (capturaAtalhoId) {
+        capturarTecla(evento);
+        return;
+    }
+
+    const alvo = evento.target;
+    const campoEditavel = alvo && (
+        alvo.matches?.("input, textarea, select") ||
+        alvo.isContentEditable
+    );
+
+    if (campoEditavel || evento.ctrlKey || evento.altKey || evento.metaKey || evento.repeat) {
+        return;
+    }
+
+    if (telaPlacar.classList.contains("hidden")) return;
+
+    const comando = DEFINICOES_ATALHOS.find(definicao => atalhos[definicao.id] === evento.code);
+    if (!comando) return;
+
+    const executado = executarAtalho(comando.id);
+    if (executado) {
+        evento.preventDefault();
+        evento.stopPropagation();
+    }
+});
+
+renderizarListaAtalhos();
 
 
 botaoIniciar.addEventListener("click", iniciarCronometro);
 botaoPausar.addEventListener("click", pausarCronometro);
-botaoReiniciar.addEventListener("click", reiniciarCronometro);

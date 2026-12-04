@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -30,6 +29,12 @@
 
         <section id="telaInicial" class="main-content">
 
+            <nav class="navegacao-inicial" aria-label="Navegação inicial">
+                <button type="button" id="btnConfigurarAtalhos">
+                    Configurar comandos
+                </button>
+            </nav>
+
             <h1>Bem-vindo</h1>
 
             <p>
@@ -45,6 +50,33 @@
                 Inicializando aplicação...
             </p>
 
+        </section>
+
+        <section
+            id="telaAtalhos"
+            class="painel-atalhos hidden"
+            aria-labelledby="tituloAtalhos"
+        >
+            <h1 id="tituloAtalhos">Comandos do teclado</h1>
+            <p class="descricao-atalhos">
+                Personalize as teclas usadas durante a luta. Selecione “Alterar”
+                e pressione a tecla desejada. Cada comando precisa ter uma tecla diferente.
+            </p>
+
+            <div id="listaAtalhos" class="lista-atalhos"></div>
+
+            <p id="mensagemAtalhos" class="mensagem-atalhos" role="status" aria-live="polite">
+                As configurações são salvas automaticamente neste dispositivo.
+            </p>
+
+            <div class="acoes-atalhos">
+                <button type="button" id="btnRestaurarAtalhos" class="botao-secundario">
+                    Restaurar padrão
+                </button>
+                <button type="button" id="btnVoltarAtalhos">
+                    Voltar ao início
+                </button>
+            </div>
         </section>
 
         <section
@@ -142,6 +174,13 @@
 
                 </div>
 
+                <div class="opcao-exibicao-secundaria">
+                    <label for="habilitarExibicaoSecundaria">
+                        <input type="checkbox" id="habilitarExibicaoSecundaria" disabled>
+                        <span>Ativar modo de exibição no segundo monitor</span>
+                    </label>
+                    <small id="statusMonitorSecundario">Verificando monitores conectados...</small>
+                </div>
 
                 <p
                     id="mensagemErro"
