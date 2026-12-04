@@ -1,5 +1,5 @@
 #define MyAppName "ChronosCT TKD"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppExeName "ChronosCT.exe"
 
 [Setup]
@@ -11,7 +11,7 @@ AppPublisher=Projeto ChronosCT TKD
 DefaultDirName={autopf}\ChronosCT TKD
 DefaultGroupName=ChronosCT TKD
 
-OutputDir=..\..\dist-installer
+OutputDir=..\..\dist installer
 OutputBaseFilename=ChronosCT-Setup
 
 Compression=lzma2
@@ -32,7 +32,7 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDescription: "Atalhos adicionais:"; Flags: unchecked
 
 [Files]
-Source: "..\..\dist\ChronosCT\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\dist\ChronosCT.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\ChronosCT TKD"; Filename: "{app}\{#MyAppExeName}"
